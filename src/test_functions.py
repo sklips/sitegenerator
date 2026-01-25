@@ -1,6 +1,6 @@
 import unittest
 from textnode import TextNode, TextType
-from functions import split_nodes_delimiter
+from functions import split_nodes_delimiter, split_nodes_image, split_nodes_link
 
 class TestFunctions(unittest.TestCase):
     def test_split_nodes_delimiter(self):
@@ -97,6 +97,71 @@ class TestFunctions(unittest.TestCase):
         node = TextNode(TextType.TEXT, "This is text with an unclosed **bold word")
         with self.assertRaises(ValueError):
             split_nodes_delimiter([node], "**", TextType.BOLD)
+
+    def test_split_image(self):
+        node = TextNode(
+            TextType.TEXT,
+            "This is text with an image ![rick roll](https://i.imgur.com/aKaOqIh.gif) and ![obi wan](https://i.imgur.com/fJRm4Vk.jpeg)",
+        )
+        new_nodes = split_nodes_image([node])
+        self.assertListEqual(
+            [
+                TextNode(TextType.TEXT, "This is text with an image "),
+                TextNode(TextType.IMAGE, "rick roll", "https://i.imgur.com/aKaOqIh.gif"),
+                TextNode(TextType.TEXT, " and "),
+                TextNode(TextType.IMAGE, "obi wan", "https://i.imgur.com/fJRm4Vk.jpeg"),
+            ],
+            new_nodes,
+        )
+
+    def test_split_image_single(self):
+        node = TextNode(
+            TextType.TEXT,
+            "![image](https://www.example.com/image.png)",
+        )
+        new_nodes = split_nodes_image([node])
+        self.assertListEqual(
+            [
+                TextNode(TextType.IMAGE, "image", "https://www.example.com/image.png"),
+            ],
+            new_nodes,
+        )
+
+    def test_split_links(self):
+        node = TextNode(
+            TextType.TEXT,
+            "This is text with a link [to boot dev](https://www.boot.dev) and [to google](https://www.google.com)",
+        )
+        new_nodes = split_nodes_link([node])
+        self.assertListEqual(
+            [
+                TextNode(TextType.TEXT, "This is text with a link "),
+                TextNode(TextType.LINK, "to boot dev", "https://www.boot.dev"),
+                TextNode(TextType.TEXT, " and "),
+                TextNode(TextType.LINK, "to google", "https://www.google.com"),
+            ],
+            new_nodes,
+        )
+
+    def test_split_images(self):
+        node = TextNode(
+            TextType.TEXT,
+            "This is text with an ![image](https://i.imgur.com/zjjcJKZ.png) and another ![second image](https://i.imgur.com/3elNhQu.png)",
+        )
+        new_nodes = split_nodes_image([node])
+        self.assertListEqual(
+            [
+                TextNode(TextType.TEXT,"This is text with an "),
+                TextNode(TextType.IMAGE,"image",  "https://i.imgur.com/zjjcJKZ.png"),
+                TextNode( TextType.TEXT," and another "),
+                TextNode(
+                    TextType.IMAGE,"second image",  "https://i.imgur.com/3elNhQu.png"
+                ),
+            ],
+            new_nodes,
+        )
+
+
 
 if __name__ == "__main__":
     unittest.main()
